@@ -1,0 +1,84 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Elite Soccer</title><style>
+body{margin:0;overflow:hidden;background:#111;touch-action:none;font-family:sans-serif}
+#ui{position:absolute;top:10px;width:100%;text-align:center;color:#fff;pointer-events:none}
+.hd{font-size:16px;background:rgba(0,0,0,.8);padding:5px 15px;border-radius:20px;display:inline-block}
+#ct{position:absolute;bottom:30px;width:100%;display:flex;justify-content:space-between;padding:0 20px;box-sizing:border-box;width:100%}
+#jb{width:80px;height:80px;background:rgba(255,255,255,.1);border-radius:50%;border:1px solid #fff;position:relative}
+#js{width:32px;height:32px;background:#fff;border-radius:50%;position:absolute;top:24px;left:24px}
+.bt{display:flex;gap:10px}.bn{width:65px;height:65px;border-radius:50%;color:#fff;display:flex;justify-content:center;align-items:center;font-weight:bold;border:2px solid #fff;font-size:12px;cursor:pointer}
+#pb{background:#2ecc71}#sb{background:#e67e22}
+</style></head><body>
+<div id="ui"><div class="hd">TIME: <span id="tm">90</span> | <span id="sc">0 - 0</span></div></div>
+<div id="ct"><div id="jb"><div id="js"></div></div><div class="bt"><div id="pb" class="bn">PASS</div><div id="sb" class="bn">SHOOT</div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+let S,C,R,pS=0,eS=0,tL=90,dr={x:0,z:0},bV=new THREE.Vector3(),us,pQ=[],eQ=[],ut=[],kT=0,lT=0,cP=new THREE.Vector3(),cL=new THREE.Vector3(),tV=new THREE.Vector3(),iK=1,T=THREE,M=Math;
+onload=()=>{
+ S=new T.Scene();S.background=new T.Color(0x1a1a1a);
+ C=new T.PerspectiveCamera(40,innerWidth/innerHeight,0.1,1000);
+ R=new T.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);
+ document.body.appendChild(R.domElement);S.add(new T.AmbientLight(-1,1.2));
+ const pi=new T.Mesh(new T.PlaneGeometry(60,110),new T.MeshLambertMaterial({color:0x27ae60}));
+ pi.rotation.x=-M.PI/2;S.add(pi);
+ [55,-55].forEach(z=>{
+  const g=new T.Group(),m=new T.MeshBasicMaterial({color:-1});
+  [[-7.5,3,.5,6],[7.5,3,.5,6],[0,6,15.5,.5]].forEach(p=>{
+   let b=new T.Mesh(new T.BoxGeometry(p[2],p[3],.5),m);b.position.set(p[0],p[1],0);g.add(b)
+  });g.position.z=z;S.add(g)
+ });
+ window.ba=new T.Mesh(new T.SphereGeometry(.6,12,12),new T.MeshPhongMaterial({color:-1}));
+ ba.position.set(0,.6,0);S.add(ba);
+ const f=[[0,48,'GK'],[-15,30,'DF'],[15,30,'DF'],[-8,25,'DF'],[8,25,'DF'],[-10,15,'MF'],[10,15,'MF'],[0,10,'MF'],[-12,0,'FW'],[12,0,'FW'],[.1,1,'FW']],
+ geo=new T.BoxGeometry(1.5,2.2,1.5),mB=new T.MeshLambertMaterial({color:0x3498db}),mR=new T.MeshLambertMaterial({color:0xe74c3c}),mY=new T.MeshLambertMaterial({color:0xf1c40f});
+ f.forEach(d=>{
+  let p=new T.Mesh(geo,d[2]=='GK'?mY:mB),e=new T.Mesh(geo,d[2]=='GK'?mY:mR);
+  p.position.set(d[0],1.1,d[1]);p.userData={h:p.position.clone(),t:'p',r:d[2]};pQ.push(p);S.add(p);
+  e.position.set(d[0],1.1,-d[1]);e.userData={h:e.position.clone(),t:'e',r:d[2]};eQ.push(e);S.add(e)
+ });
+ ut=[...pQ,...eQ];us=pQ[10];loop();setInterval(()=>{if(tL>0)tm.innerText=--tL},1000)
+};
+const mv=e=>{
+ let t=e.touches?e.touches[0]:e,r=jb.getBoundingClientRect(),x=t.clientX-(r.left+40),y=t.clientY-(r.top+40),d=M.min(M.sqrt(x*x+y*y),35);
+ if(t.clientX<innerWidth/2){dr={x:x/35,z:y/35};js.style.transform=`translate(${dr.x*d}px,${dr.z*d}px)`}
+};
+onmousemove=ontouchmove=mv;onmouseup=ontouchend=()=>{dr={x:0,z:0};js.style.transform=''};
+pb.onpointerdown=()=>{
+ let n,min=999;pQ.forEach(p=>{let d=p.position.distanceTo(us.position);if(p!=us&&d<min){min=d;n=p}});
+ if(n&&us.position.distanceTo(ba.position)<3.5){iK=0;bV.copy(tV.subVectors(n.position,ba.position).normalize().setY(.1).multiplyScalar(1.6));kT=20}
+};
+sb.onpointerdown=()=>{
+ if(us.position.distanceTo(ba.position)<3.5){
+  iK=0;if(M.random()<.5)tV.set((M.random()-.5)*12,2,-55).sub(ba.position).normalize();
+  else tV.set(dr.x||0,.2,dr.z||-1).normalize();
+  bV.copy(tV.multiplyScalar(2.2));kT=25
+ }
+};
+function loop(n){
+ requestAnimationFrame(loop);let dt=M.min((n-lT)/1000,.03);lT=n;
+ if(iK){ba.position.set(0,.6,0);us=pQ[10]}else{
+  let min=999;pQ.forEach(p=>{let d=p.position.distanceToSquared(ba.position);if(d<min){min=d;us=p}})
+ }
+ us.position.x+=dr.x*16*dt;us.position.z+=dr.z*16*dt;
+ let nE=eQ[0],neD=999;eQ.forEach(e=>{let d=e.position.distanceToSquared(ba.position);if(d<neD){neD=d;nE=e}});
+ ut.forEach(p=>{
+  if(p==us)return;
+  let u=p.userData,isE=u.t=='e',tr=u.h.clone(),d2=p.position.distanceToSquared(ba.position);
+  if(u.r=='GK'){
+   let z=isE?-40:40,inZ=isE?ba.position.z<z:ba.position.z>z;
+   if(inZ){p.position.lerp(ba.position,6*dt);if(d2<6.25&&M.random()<.7){bV.set((M.random()-.5)*4,.6,isE?2:-2);kT=20}}
+   else p.position.lerp(tV.set(ba.position.x*.4,1.1,u.h.z),3*dt)
+  }else{
+   if(isE&&p==nE&&!iK){tr.copy(ba.position);if(d2<2.56&&kT==0){bV.set(M.random()-.5,.2,1.2);kT=15}}
+   p.position.lerp(tr,(isE?4.5:3)*dt)
+  }
+  ut.forEach(o=>{if(p!=o){let st=p.position.distanceTo(o.position);if(st<1.6){let ps=tV.subVectors(p.position,o.position).normalize().multiplyScalar((1.6-st)*.5);p.position.add(ps);o.position.sub(ps);if(p==us&&o.userData.t=='e'&&kT==0){bV.set(M.random()-.5,.2,.8);kT=20}}}})
+ });
+ if(kT>0)kT--;else if(!iK&&us.position.distanceTo(ba.position)<2.5){ba.position.lerp(tV.set(us.position.x+(dr.x*1.4||0),.6,us.position.z+(dr.z*1.4||-.8)),12*dt);bV.set(0,0,0)}
+ if(bV.lengthSq()>0){bV.y-=.018;ba.position.add(tV.copy(bV).multiplyScalar(60*dt));if(ba.position.y<.6){ba.position.y=.6;bV.y*=-.3}bV.multiplyScalar(.97)}
+ [ba,...ut].forEach(o=>{o.position.x=M.max(-30,M.min(30,o.position.x));o.position.z=M.max(-55,M.min(55,o.position.z))});
+ if(M.abs(ba.position.z)>=54.5&&M.abs(ba.position.x)<7.5&&ba.position.y<6){if(ba.position.z<0)pS++;else eS++;sc.innerText=`${pS} - ${eS}`;iK=1;bV.set(0,0,0)}
+ cP.lerp(tV.set(us.position.x*.5,18,us.position.z+22),4*dt);C.position.copy(cP);
+ cL.lerp(tV.set(us.position.x,0,us.position.z-5),3*dt);C.lookAt(cL);R.render(S,C)
+}
+</script></body></html>
